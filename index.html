@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PalaGuard — Precision Frost Intelligence</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <style>
+        :root {
+            --bg: #f3f4ef;
+            --surface: #ffffff;
+            --surface-subtle: #fafaf7;
+            --surface-muted: #eceee7;
+            --border: #e1e3da;
+            --border-strong: #c8ccc0;
+            --ink: #111613;
+            --ink-2: #48524c;
+            --ink-3: #76817a;
+            --pine: #0f3d2c;
+            --pine-hover: #0a2b1f;
+            --pine-soft: #e7f2ec;
+            --alert: #c93b2b;
+            --alert-soft: #fdf0ee;
+            --warn: #b4690e;
+            --warn-soft: #fef7eb;
+            --safe: #156949;
+            --safe-soft: #ebf7f2;
+            --radius-lg: 14px;
+            --radius-md: 10px;
+            --radius-sm: 6px;
+            --shadow-xs: 0 1px 2px rgba(17, 22, 19, 0.04);
+            --shadow-sm: 0 2px 8px rgba(17, 22, 19, 0.04), 0 1px 2px rgba(17, 22, 19, 0.03);
+            --shadow-md: 0 10px 28px rgba(17, 22, 19, 0.07), 0 2px 6px rgba(17, 22, 19, 0.04);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            min-height: 100vh;
+            display: flex;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .mono {
+            font-family: 'IBM Plex Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .serif {
+            font-family: 'Instrument Serif', Georgia, serif;
+        }
+
+        /* --- LEFT RAIL --- */
+        .sidebar {
+            width: 276px;
+            flex-shrink: 0;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            position: sticky;
+            top: 0;
+        }
+
+        .brand-bar {
+            padding: 1.25rem 1.3rem 1.1rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-logo {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: linear-gradient(145deg, #16543d, #0a2b1f);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(15, 61, 44, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        }
+
+        .brand-name {
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            color: var(--ink);
+            line-height: 1.1;
+        }
+
+        .brand-sub {
+            font-size: 0.64rem;
+            color: var(--ink-3);
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            margin-top: 2px;
+            display: block;
+        }
+
+        .rail-body {
+            padding: 1.15rem 0.9rem;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .rail-heading {
+            font-size: 0.66rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--ink-3);
+            padding: 0 0.55rem;
+            margin-bottom: 0.6rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .corridor-btn {
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 9px;
+            padding: 0.68rem 0.72rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            margin-bottom: 0.3rem;
+            transition: all 0.16s ease;
+        }
+
+        .corridor-btn:hover {
+            background: var(--bg);
+        }
+
+        .corridor-btn.active {
+            background: var(--pine-soft);
+            border-color: rgba(15, 61, 44, 0.22);
+            box-shadow: var(--shadow-xs);
+        }
+
+        .corridor-info {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .corridor-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 7px;
+            background: var(--surface-muted);
+            color: var(--ink-2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.16s ease;
+        }
+
+        .corridor-btn.active .corridor-icon {
+            background: var(--pine);
+            color: #ffffff;
+        }
+
+        .corridor-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--ink);
+            display: block;
+        }
+
+        .corridor-sub {
+            font-size: 0.72rem;
+            color: var(--ink-2);
+        }
+
+        .corridor-limit {
+            font-size: 0.68rem;
+            font-weight: 600;
+            color: var(--ink-2);
+            background: var(--surface-muted);
+            padding: 0.18rem 0.45rem;
+            border-radius: 5px;
+        }
+
+        .corridor-btn.active .corridor-limit {
+            background: #ffffff;
+            color: var(--pine);
+        }
+
+        .rail-footer {
+            padding: 1rem 1.25rem;
+            border-top: 1px solid var(--border);
+            background: var(--surface-subtle);
+        }
+
+        .sys-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.73rem;
+            font-weight: 600;
+            color: var(--ink);
+            margin-bottom: 0.3rem;
+        }
+
+        .sys-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .pulse {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--safe);
+            box-shadow: 0 0 0 3px rgba(21, 105, 73, 0.18);
+        }
+
+        .sys-meta {
+            font-size: 0.7rem;
+            color: var(--ink-3);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* --- MAIN WORKSPACE --- */
+        .main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Command Bar */
+        .topbar {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border);
+            padding: 0.8rem 1.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            position: sticky;
+            top: 0;
+            z-index: 30;
+        }
+
+        .control-pill {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            height: 38px;
+            padding: 0 0.8rem;
+            transition: all 0.15s ease;
+        }
+
+        .control-pill:focus-within {
+            background: var(--surface);
+            border-color: var(--pine);
+            box-shadow: 0 0 0 3px rgba(15, 61, 44, 0.08);
+        }
+
+        .control-pill svg {
+            color: var(--ink-3);
+            flex-shrink: 0;
+        }
+
+        .control-pill label {
+            font-size: 0.68rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--ink-3);
+        }
+
+        .control-pill input,
+        .control-pill select {
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--ink);
+            outline: none;
+        }
+
+        .control-pill input {
+            width: 145px;
+        }
+
+        .lang-tabs {
+            display: flex;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 2px;
+            height: 38px;
+        }
+
+        .lang-tab {
+            border: none;
+            background: transparent;
+            padding: 0 0.75rem;
+            font-family: inherit;
+            font-size: 0.79rem;
+            font-weight: 500;
+            color: var(--ink-2);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .lang-tab.active {
+            background: var(--surface);
+            color: var(--ink);
+            font-weight: 600;
+            box-shadow: var(--shadow-xs);
+        }
+
+        .btn-primary {
+            height: 38px;
+            padding: 0 1.25rem;
+            background: var(--pine);
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-left: auto;
+            box-shadow: 0 2px 6px rgba(15, 61, 44, 0.22);
+            transition: all 0.15s ease;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--pine-hover);
+            transform: translateY(-0.5px);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        /* Workspace Canvas */
+        .canvas {
+            padding: 1.5rem 1.85rem 3.5rem;
+            max-width: 1260px;
+            width: 100%;
+        }
+
+        .err-banner {
+            display: none;
+            background: var(--alert-soft);
+            border: 1px solid rgba(201, 59, 43, 0.3);
+            color: var(--alert);
+            padding: 0.8rem 1rem;
+            border-radius: var(--radius-md);
+            margin-bottom: 1.15rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .err-banner.visible {
+            display: block;
+        }
+
+        /* Station Dossier Header */
+        .dossier-head {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
+        }
+
+        .dossier-title-row {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            flex-wrap: wrap;
+        }
+
+        .station-name {
+            font-size: 2.15rem;
+            font-weight: 400;
+            line-height: 1.05;
+            color: var(--ink);
+            letter-spacing: -0.01em;
+        }
+
+        .dossier-meta {
+            font-size: 0.78rem;
+            color: var(--ink-2);
+            margin-top: 0.3rem;
+        }
+
+        /* Pipeline Stepper */
+        .stepper {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 99px;
+            padding: 0.35rem 0.85rem;
+            font-size: 0.73rem;
+            box-shadow: var(--shadow-xs);
+        }
+
+        .step-item {
+            color: var(--ink-3);
+            font-weight: 500;
+        }
+
+        .step-item.active {
+            color: var(--pine);
+            font-weight: 600;
+        }
+
+        .step-item.done {
+            color: var(--safe);
+            font-weight: 600;
+        }
+
+        .step-div {
+            color: var(--border-strong);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            padding: 0.28rem 0.7rem;
+            border-radius: 99px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+        }
+
+        .badge-CRITICAL {
+            background: var(--alert-soft);
+            color: var(--alert);
+            border: 1px solid rgba(201, 59, 43, 0.28);
+        }
+
+        .badge-MODERATE {
+            background: var(--warn-soft);
+            color: var(--warn);
+            border: 1px solid rgba(180, 105, 14, 0.28);
+        }
+
+        .badge-LOW {
+            background: var(--safe-soft);
+            color: var(--safe);
+            border: 1px solid rgba(21, 105, 73, 0.28);
+        }
+
+        /* Bento KPI Row */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.15rem;
+        }
+
+        .kpi-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1.15rem 1.25rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .kpi-label {
+            font-size: 0.68rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--ink-3);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.55rem;
+        }
+
+        .kpi-val {
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            color: var(--ink);
+            line-height: 1.1;
+        }
+
+        .kpi-sub {
+            font-size: 0.75rem;
+            color: var(--ink-2);
+            margin-top: 0.4rem;
+        }
+
+        .bar-track {
+            width: 100%;
+            height: 5px;
+            background: var(--surface-muted);
+            border-radius: 99px;
+            margin-top: 0.55rem;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 99px;
+            transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+        }
+
+        /* Main Analytical Split */
+        .stage-grid {
+            display: grid;
+            grid-template-columns: 1.65fr 1fr;
+            gap: 1.15rem;
+            margin-bottom: 1.15rem;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem 1.35rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border);
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .card-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .card-sub {
+            font-size: 0.74rem;
+            color: var(--ink-3);
+        }
+
+        .window-tag {
+            font-size: 0.71rem;
+            font-weight: 600;
+            padding: 0.24rem 0.65rem;
+            border-radius: 6px;
+            background: var(--alert-soft);
+            color: var(--alert);
+            border: 1px solid rgba(201, 59, 43, 0.22);
+        }
+
+        .window-tag.safe {
+            background: var(--safe-soft);
+            color: var(--safe);
+            border-color: rgba(21, 105, 73, 0.22);
+        }
+
+        .chart-box {
+            height: 275px;
+            position: relative;
+        }
+
+        .map-frame {
+            position: relative;
+            height: 275px;
+            border-radius: 9px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+            z-index: 1;
+        }
+
+        .map-hud {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            z-index: 400;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            padding: 0.45rem 0.7rem;
+            font-size: 0.7rem;
+            box-shadow: var(--shadow-md);
+            pointer-events: none;
+        }
+
+        .map-hud strong {
+            display: block;
+            color: var(--ink);
+        }
+
+        .map-hud span {
+            color: var(--ink-2);
+        }
+
+        .radar-pin {
+            position: relative;
+            width: 16px;
+            height: 16px;
+        }
+
+        .radar-core {
+            position: absolute;
+            inset: 3px;
+            border-radius: 50%;
+            background: var(--pin-color, #c93b2b);
+            border: 2px solid #fff;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .radar-ring {
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            border: 2px solid var(--pin-color, #c93b2b);
+            opacity: 0;
+            animation: radar 2.2s ease-out infinite;
+        }
+
+        @keyframes radar {
+            0% {
+                transform: scale(0.4);
+                opacity: 0.85;
+            }
+
+            100% {
+                transform: scale(1.9);
+                opacity: 0;
+            }
+        }
+
+        /* Bottom Action Stage */
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1.65fr 1fr;
+            gap: 1.15rem;
+        }
+
+        .btn-ghost {
+            background: var(--surface);
+            border: 1px solid var(--border-strong);
+            color: var(--ink);
+            font-family: inherit;
+            font-size: 0.74rem;
+            font-weight: 600;
+            padding: 0.36rem 0.78rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-ghost:hover {
+            background: var(--bg);
+        }
+
+        .advisory-doc {
+            font-size: 0.92rem;
+            line-height: 1.72;
+            color: #242a26;
+        }
+
+        .advisory-doc h1,
+        .advisory-doc h2,
+        .advisory-doc h3 {
+            color: var(--ink);
+            font-size: 0.98rem;
+            margin-top: 1rem;
+            margin-bottom: 0.4rem;
+        }
+
+        .advisory-doc p {
+            margin-bottom: 0.75rem;
+        }
+
+        .advisory-doc ul,
+        .advisory-doc ol {
+            padding-left: 1.25rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .advisory-doc li {
+            margin-bottom: 0.42rem;
+        }
+
+        /* WhatsApp Farmer Dispatch */
+        .wa-shell {
+            background: #eae4dc;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.95rem;
+            font-size: 0.81rem;
+            line-height: 1.55;
+            color: #111b21;
+            margin-bottom: 0.85rem;
+        }
+
+        .wa-msg {
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 0.85rem 0.95rem;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        }
+
+        .wa-top {
+            font-weight: 700;
+            color: var(--pine);
+            font-size: 0.74rem;
+            margin-bottom: 0.35rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .wa-foot {
+            text-align: right;
+            font-size: 0.67rem;
+            color: #667781;
+            margin-top: 0.45rem;
+        }
+
+        .btn-dispatch {
+            width: 100%;
+            height: 36px;
+            border-radius: 7px;
+            border: 1px solid rgba(15, 61, 44, 0.25);
+            background: var(--pine-soft);
+            color: var(--pine);
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-dispatch:hover {
+            background: var(--pine);
+            color: #ffffff;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--ink);
+            color: #ffffff;
+            padding: 0.7rem 1.1rem;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            box-shadow: var(--shadow-md);
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            transition: all 0.22s ease;
+            z-index: 999;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .spinner {
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 1080px) {
+            .sidebar {
+                display: none;
+            }
+
+            .kpi-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .stage-grid,
+            .bottom-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- LEFT RAIL -->
+    <aside class="sidebar">
+        <div class="brand-bar">
+            <div class="brand-logo">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2"
+                    stroke-linecap="round">
+                    <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
+                </svg>
+            </div>
+            <div>
+                <div class="brand-name">PalaGuard</div>
+                <span class="brand-sub mono">FROST TELEMETRY v1.0</span>
+            </div>
+        </div>
+
+        <div class="rail-body">
+            <div class="rail-heading">
+                <span>Winter Corridors</span>
+                <span class="mono">5 LIVE</span>
+            </div>
+
+            <button class="corridor-btn active" onclick="selectCorridor(this, 'Shimla', 'Potato')">
+                <div class="corridor-info">
+                    <div class="corridor-icon">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M12 2L2 19h20L12 2z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="corridor-title">Shimla, HP</span>
+                        <span class="corridor-sub">Potato • High Altitude</span>
+                    </div>
+                </div>
+                <span class="corridor-limit mono">2.0°C</span>
+            </button>
+
+            <button class="corridor-btn" onclick="selectCorridor(this, 'Amritsar', 'Mustard')">
+                <div class="corridor-info">
+                    <div class="corridor-icon">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M12 22V8M5 12H2a10 10 0 0 0 20 0h-3" />
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="corridor-title">Amritsar, PB</span>
+                        <span class="corridor-sub">Mustard • Fog Belt</span>
+                    </div>
+                </div>
+                <span class="corridor-limit mono">1.5°C</span>
+            </button>
+
+            <button class="corridor-btn" onclick="selectCorridor(this, 'Sikar', 'Tomato')">
+                <div class="corridor-info">
+                    <div class="corridor-icon">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <circle cx="12" cy="12" r="5" />
+                            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42" />
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="corridor-title">Sikar, RJ</span>
+                        <span class="corridor-sub">Tomato • Arid Drop</span>
+                    </div>
+                </div>
+                <span class="corridor-limit mono">3.0°C</span>
+            </button>
+
+            <button class="corridor-btn" onclick="selectCorridor(this, 'Agra', 'Potato')">
+                <div class="corridor-info">
+                    <div class="corridor-icon">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M2 12h20M2 16h20M2 8h20" />
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="corridor-title">Agra, UP</span>
+                        <span class="corridor-sub">Potato • Yamuna Plains</span>
+                    </div>
+                </div>
+                <span class="corridor-limit mono">2.0°C</span>
+            </button>
+
+            <button class="corridor-btn" onclick="selectCorridor(this, 'Manali', 'Peas')">
+                <div class="corridor-info">
+                    <div class="corridor-icon">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M12 2v20M4.93 4.93l14.14 14.14" />
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="corridor-title">Manali, HP</span>
+                        <span class="corridor-sub">Peas • Sub-Zero Valley</span>
+                    </div>
+                </div>
+                <span class="corridor-limit mono">1.0°C</span>
+            </button>
+        </div>
+
+        <div class="rail-footer">
+            <div class="sys-row">
+                <span class="sys-status"><span class="pulse"></span>AWS Strands Agent</span>
+                <span id="liveClock" class="mono" style="color: var(--ink-3); font-weight: 500;">--:-- IST</span>
+            </div>
+            <div class="sys-meta">
+                <span>Team ZeroShotFrost</span>
+                <span class="mono">Winter Hacks</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="main">
+        <header class="topbar">
+            <div class="control-pill">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                    <circle cx="12" cy="10" r="3" />
+                </svg>
+                <label for="cityInput">District</label>
+                <input id="cityInput" type="text" value="Shimla" placeholder="Enter Indian city..." />
+            </div>
+
+            <div class="control-pill">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z" />
+                </svg>
+                <label for="cropSelect">Crop</label>
+                <select id="cropSelect">
+                    <option value="Potato">Potato (2.0°C)</option>
+                    <option value="Tomato">Tomato (3.0°C)</option>
+                    <option value="Mustard">Mustard (1.5°C)</option>
+                    <option value="Peas">Peas (1.0°C)</option>
+                    <option value="Wheat">Wheat (0.0°C)</option>
+                </select>
+            </div>
+
+            <div class="lang-tabs" id="langGroup">
+                <button type="button" class="lang-tab active" data-lang="English">English</button>
+                <button type="button" class="lang-tab" data-lang="Hindi">हिंदी</button>
+                <button type="button" class="lang-tab" data-lang="Hinglish">Hinglish</button>
+            </div>
+
+            <button id="runBtn" class="btn-primary" type="button">
+                <span id="runLabel">Analyze Tonight</span>
+            </button>
+        </header>
+
+        <main class="canvas">
+            <div id="errBanner" class="err-banner"></div>
+
+            <!-- STATION DOSSIER HEADER -->
+            <section class="dossier-head">
+                <div>
+                    <div class="dossier-title-row">
+                        <h1 id="stationTitle" class="station-name serif">Shimla, Himachal Pradesh</h1>
+                        <span id="riskBadge" class="badge badge-LOW">STANDBY</span>
+                    </div>
+                    <div id="stationMeta" class="dossier-meta mono">Initializing overnight radiative telemetry...</div>
+                </div>
+
+                <div class="stepper">
+                    <span id="s1" class="step-item">01 Telemetry</span>
+                    <span class="step-div">→</span>
+                    <span id="s2" class="step-item">02 Frost Physics</span>
+                    <span class="step-div">→</span>
+                    <span id="s3" class="step-item">03 Strands Agent</span>
+                    <span class="step-div">•</span>
+                    <span id="stepTime" class="mono" style="color: var(--ink-3);">Ready</span>
+                </div>
+            </section>
+
+            <!-- BENTO KPI ROW -->
+            <section class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">
+                        <span>Pala Risk Index</span>
+                        <span class="mono">0–100</span>
+                    </div>
+                    <div id="kScore" class="kpi-val mono">--/100</div>
+                    <div class="bar-track">
+                        <div id="riskBar" class="bar-fill"></div>
+                    </div>
+                    <div id="kDrop" class="kpi-sub">Radiative drop: --°C</div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-label">
+                        <span>Air → Crop Surface</span>
+                        <span class="mono">MIN °C</span>
+                    </div>
+                    <div id="kTemps" class="kpi-val mono">-- → --</div>
+                    <div id="kCrit" class="kpi-sub">Crop frost threshold: --°C</div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-label">
+                        <span>Peak Cold Window</span>
+                        <span class="mono">LOCAL</span>
+                    </div>
+                    <div id="kPeak" class="kpi-val mono">--:--</div>
+                    <div id="kWindowSub" class="kpi-sub">Scanning overnight trough...</div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-label">
+                        <span>Sky &amp; Wind</span>
+                        <span class="mono">CLOUD / KMH</span>
+                    </div>
+                    <div id="kSky" class="kpi-val mono">--% / --</div>
+                    <div id="kDew" class="kpi-sub">Dew point: --°C</div>
+                </div>
+            </section>
+
+            <!-- ANALYTICAL STAGE -->
+            <section class="stage-grid">
+                <div class="card">
+                    <div class="card-head">
+                        <div>
+                            <div class="card-title">Overnight Thermal Trajectory (18:00 → 08:00)</div>
+                            <div class="card-sub">2m meteorological air vs. radiative crop-canopy cooling</div>
+                        </div>
+                        <span id="windowTag" class="window-tag mono">Calculating...</span>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="thermalChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head">
+                        <div>
+                            <div class="card-title">Station Terrain &amp; Radius</div>
+                            <div class="card-sub">ESRI World Topographic Elevation</div>
+                        </div>
+                        <span id="coordTag" class="card-sub mono">31.10°N, 77.17°E</span>
+                    </div>
+                    <div class="map-frame">
+                        <div id="map"></div>
+                        <div class="map-hud">
+                            <strong id="hudStation">Shimla Station</strong>
+                            <span class="mono">15 km Radiative Zone • Live</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ACTION STAGE -->
+            <section class="bottom-grid">
+                <div class="card">
+                    <div class="card-head">
+                        <div>
+                            <div class="card-title">Pre-Midnight Field Defense Protocol</div>
+                            <div class="card-sub">Autonomously synthesized by AWS Strands Agent</div>
+                        </div>
+                        <div style="display:flex; gap:0.45rem;">
+                            <button id="copyBriefBtn" class="btn-ghost" type="button">Copy Brief</button>
+                            <button class="btn-ghost" type="button" onclick="window.print()">Print / PDF</button>
+                        </div>
+                    </div>
+                    <div id="advisoryDoc" class="advisory-doc">
+                        <p style="color: var(--ink-3);">Running live frost analysis for Shimla (Potato)...</p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head">
+                        <div>
+                            <div class="card-title">Farmer Alert Dispatch</div>
+                            <div class="card-sub">WhatsApp / SMS pre-midnight digest</div>
+                        </div>
+                        <button id="copyWaBtn" class="btn-ghost" type="button">Copy</button>
+                    </div>
+                    <div class="wa-shell">
+                        <div class="wa-msg">
+                            <div class="wa-top">
+                                <span>PalaGuard Field Alert</span>
+                                <span class="mono" style="color:#667781; font-weight:500;">18:00 IST</span>
+                            </div>
+                            <div id="waBody">Preparing farmer alert...</div>
+                            <div class="wa-foot">PalaGuard Autonomous Dispatch • ✓✓</div>
+                        </div>
+                    </div>
+                    <button id="dispatchBtn" class="btn-dispatch" type="button">Queue Farmer SMS / WhatsApp
+                        Alert</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        let currentLang = "English";
+        let chartObj = null;
+        let rawMarkdown = "";
+        let rawWaText = "";
+
+        function showToast(msg) {
+            const t = document.getElementById("toast");
+            t.textContent = msg;
+            t.classList.add("show");
+            setTimeout(() => t.classList.remove("show"), 2400);
+        }
+
+        function updateClock() {
+            const ist = new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false });
+            document.getElementById("liveClock").textContent = `${ist} IST`;
+        }
+        updateClock();
+        setInterval(updateClock, 15000);
+
+        // ESRI Topographic Map
+        const map = L.map("map", { zoomControl: true }).setView([31.1048, 77.1734], 10);
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
+            attribution: "Tiles &copy; Esri",
+            maxZoom: 18,
+        }).addTo(map);
+
+        function makeRadarPin(color) {
+            return L.divIcon({
+                className: "",
+                html: `<div class="radar-pin" style="--pin-color:${color};"><div class="radar-ring"></div><div class="radar-core"></div></div>`,
+                iconSize: [16, 16],
+                iconAnchor: [8, 8],
+            });
+        }
+        let marker = L.marker([31.1048, 77.1734], { icon: makeRadarPin("#c93b2b") }).addTo(map);
+
+        const cityInput = document.getElementById("cityInput");
+        const cropSelect = document.getElementById("cropSelect");
+        const runBtn = document.getElementById("runBtn");
+        const runLabel = document.getElementById("runLabel");
+        const errBanner = document.getElementById("errBanner");
+        const stepTime = document.getElementById("stepTime");
+
+        document.querySelectorAll("#langGroup .lang-tab").forEach((b) => {
+            b.addEventListener("click", () => {
+                document.querySelectorAll("#langGroup .lang-tab").forEach((x) => x.classList.remove("active"));
+                b.classList.add("active");
+                currentLang = b.dataset.lang;
+                runAnalysis();
+            });
+        });
+
+        cityInput.addEventListener("keydown", (e) => { if (e.key === "Enter") runAnalysis(); });
+        runBtn.addEventListener("click", runAnalysis);
+
+        document.getElementById("copyBriefBtn").addEventListener("click", () => {
+            if (!rawMarkdown) return;
+            navigator.clipboard.writeText(rawMarkdown);
+            showToast("Field defense brief copied to clipboard");
+        });
+
+        document.getElementById("copyWaBtn").addEventListener("click", () => {
+            if (!rawWaText) return;
+            navigator.clipboard.writeText(rawWaText);
+            showToast("Farmer WhatsApp alert copied");
+        });
+
+        document.getElementById("dispatchBtn").addEventListener("click", () => {
+            showToast("Alert queued for pre-midnight farmer dispatch");
+        });
+
+        function selectCorridor(el, city, crop) {
+            document.querySelectorAll(".corridor-btn").forEach((i) => i.classList.remove("active"));
+            el.classList.add("active");
+            cityInput.value = city;
+            cropSelect.value = crop;
+            runAnalysis();
+        }
+
+        function setStep(n) {
+            ["s1", "s2", "s3"].forEach((id, i) => {
+                const el = document.getElementById(id);
+                el.classList.remove("active", "done");
+                if (i + 1 < n) el.classList.add("done");
+                else if (i + 1 === n) el.classList.add("active");
+            });
+        }
+
+        async function runAnalysis() {
+            const city = cityInput.value.trim();
+            const crop = cropSelect.value;
+            errBanner.classList.remove("visible");
+
+            if (!city) {
+                errBanner.textContent = "Please enter an Indian city or farming district.";
+                errBanner.classList.add("visible");
+                return;
+            }
+
+            runBtn.disabled = true;
+            runLabel.innerHTML = `<span class="spinner"></span> Analyzing`;
+            setStep(1);
+            stepTime.textContent = "Fetching...";
+
+            const t0 = performance.now();
+            const tm1 = setTimeout(() => { setStep(2); stepTime.textContent = "Physics..."; }, 800);
+            const tm2 = setTimeout(() => { setStep(3); stepTime.textContent = "Strands..."; }, 1700);
+
+            try {
+                const res = await fetch("/api/analyze", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ city, crop, language: currentLang }),
+                });
+                clearTimeout(tm1);
+                clearTimeout(tm2);
+
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+
+                const secs = ((performance.now() - t0) / 1000).toFixed(1);
+                setStep(4);
+                stepTime.textContent = `${secs}s`;
+                renderData(data, crop);
+            } catch (e) {
+                clearTimeout(tm1);
+                clearTimeout(tm2);
+                errBanner.textContent = e.message || "Analysis failed. Check backend logs.";
+                errBanner.classList.add("visible");
+            } finally {
+                runBtn.disabled = false;
+                runLabel.textContent = "Analyze Tonight";
+            }
+        }
+
+        function renderData(data, crop) {
+            const wx = data.weather;
+            const m = data.metrics;
+            rawMarkdown = data.plan;
+
+            const colorMap = { CRITICAL: "#c93b2b", MODERATE: "#b4690e", LOW: "#156949" };
+            const c = colorMap[m.level] || "#0f3d2c";
+
+            // Dossier Header
+            document.getElementById("stationTitle").textContent = wx.location;
+            const badge = document.getElementById("riskBadge");
+            badge.className = `badge badge-${m.level}`;
+            badge.textContent = `${m.level} FROST RISK`;
+            document.getElementById("stationMeta").textContent =
+                `${wx.lat.toFixed(2)}°N, ${wx.lon.toFixed(2)}°E  •  Target Crop: ${crop} (Limit ${m.crit}°C)  •  Live Open-Meteo Telemetry`;
+
+            // KPIs
+            const kScore = document.getElementById("kScore");
+            kScore.textContent = `${m.score}/100`;
+            kScore.style.color = c;
+            const bar = document.getElementById("riskBar");
+            bar.style.width = `${m.score}%`;
+            bar.style.background = c;
+            document.getElementById("kDrop").textContent = `Radiative ground drop: -${m.rad_drop.toFixed(1)}°C`;
+
+            document.getElementById("kTemps").innerHTML = `${wx.min_temp_c}° <span style="color:var(--ink-3); font-weight:400;">→</span> <span style="color:${c};">${m.ground_temp}°</span>`;
+            document.getElementById("kCrit").textContent = `${crop} critical threshold: ${m.crit}°C`;
+
+            document.getElementById("kPeak").textContent = wx.min_temp_time;
+            document.getElementById("kSky").textContent = `${wx.cloud_at_min_pct}% / ${wx.wind_at_min_kmh}`;
+            document.getElementById("kDew").textContent = `Dew point: ${wx.dew_point_at_min_c}°C (Spread ${m.dew_spread}°C)`;
+
+            // Map
+            document.getElementById("coordTag").textContent = `${wx.lat.toFixed(2)}°N, ${wx.lon.toFixed(2)}°E`;
+            document.getElementById("hudStation").textContent = wx.location.split(",")[0] + " Station";
+            map.setView([wx.lat, wx.lon], 10);
+            marker.setLatLng([wx.lat, wx.lon]);
+            marker.setIcon(makeRadarPin(c));
+
+            // Advisory
+            document.getElementById("advisoryDoc").innerHTML = marked.parse(data.plan);
+
+            // Farmer WhatsApp Digest (Localized)
+            if (currentLang === "Hindi") {
+                rawWaText = `⚠️ पालागार्ड पाला चेतावनी (${m.level}: ${m.score}/100)\nस्थान: ${wx.location}\nफसल: ${crop}\n\nहवा: ${wx.min_temp_c}°C → फसल सतह: ${m.ground_temp}°C (सबसे ठंडा समय: ${wx.min_temp_time})\n\nआधी रात से पहले करें:\n1. हल्की सिंचाई (हल्का पानी दें)\n2. फसल की मेड़ों पर पुआल (मल्चिंग) बिछाएं\n3. सुबह 3 बजे से पहले खेत की हवा वाली दिशा में धुआं करें`;
+                document.getElementById("waBody").innerHTML =
+                    `<strong>⚠️ पालागार्ड चेतावनी (${m.level}: ${m.score}/100)</strong><br/>` +
+                    `<b>स्थान:</b> ${wx.location}<br/><b>फसल:</b> ${crop} (सीमा: ${m.crit}°C)<br/><br/>` +
+                    `हवा <b>${wx.min_temp_c}°C</b> रहेगी, पर फसल की सतह <b>${m.ground_temp}°C</b> (समय: <b>${wx.min_temp_time}</b>) तक गिर जाएगी।<br/><br/>` +
+                    `<b>आधी रात से पहले करें:</b><br/>• हल्की सिंचाई करें<br/>• मेड़ों पर सूखा पुआल बिछाएं<br/>• 3 बजे से पहले धुआं करने की तैयारी रखें`;
+            } else if (currentLang === "Hinglish") {
+                rawWaText = `⚠️ PALAGUARD FROST ALERT (${m.level}: ${m.score}/100)\nLocation: ${wx.location}\nCrop: ${crop}\n\nAir: ${wx.min_temp_c}°C → Crop Surface: ${m.ground_temp}°C (Peak cold: ${wx.min_temp_time})\n\nRaat 12 baje se pehle karein:\n1. Halki sinchai (light irrigation) karein\n2. Fasal par sookha puaal (mulch) daalein\n3. Subah 3 baje se pehle hawa ki disha mein dhuan karein`;
+                document.getElementById("waBody").innerHTML =
+                    `<strong>⚠️ PALAGUARD ALERT (${m.level}: ${m.score}/100)</strong><br/>` +
+                    `<b>Location:</b> ${wx.location}<br/><b>Crop:</b> ${crop} (Limit: ${m.crit}°C)<br/><br/>` +
+                    `Air temp <b>${wx.min_temp_c}°C</b> rahega, lekin crop surface <b>${m.ground_temp}°C</b> (at <b>${wx.min_temp_time}</b>) tak gir jayega.<br/><br/>` +
+                    `<b>Raat 12 baje se pehle:</b><br/>• Halki sinchai (light irrigation) karein<br/>• Sookha puaal (mulching) bichayein<br/>• 3 AM se pehle dhuan (smudging) ready rakhein`;
+            } else {
+                rawWaText = `⚠️ PALAGUARD ALERT (${m.level}: ${m.score}/100)\nLocation: ${wx.location}\nCrop: ${crop}\n\nAir: ${wx.min_temp_c}°C → Crop Surface: ${m.ground_temp}°C (Peak cold: ${wx.min_temp_time}).\n\nBefore Midnight:\n1. Light irrigation (halki sinchai)\n2. Straw mulching on crop rows\n3. Windward smoke/smudging before 3 AM`;
+                document.getElementById("waBody").innerHTML =
+                    `<strong>⚠️ PALAGUARD ALERT (${m.level}: ${m.score}/100)</strong><br/>` +
+                    `<b>Location:</b> ${wx.location}<br/><b>Crop:</b> ${crop} (Limit: ${m.crit}°C)<br/><br/>` +
+                    `Air drops to <b>${wx.min_temp_c}°C</b>, but crop surface hits <b>${m.ground_temp}°C</b> at <b>${wx.min_temp_time}</b>.<br/><br/>` +
+                    `<b>Before Midnight:</b><br/>• Light irrigation (halki sinchai)<br/>• Mulch exposed rows<br/>• Prep windward smoke before 3 AM`;
+            }
+            // Chronological Overnight Sort (18:00 -> 08:00)
+            const sorted = [...wx.overnight_hourly].sort((a, b) => {
+                const ha = parseInt(a.time.split(":")[0], 10);
+                const hb = parseInt(b.time.split(":")[0], 10);
+                return (ha >= 18 ? ha - 18 : ha + 6) - (hb >= 18 ? hb - 18 : hb + 6);
+            });
+
+            const labels = sorted.map((h) => h.time);
+            const air = sorted.map((h) => h.temp_c);
+            const ground = sorted.map((h) => Number((h.temp_c - m.rad_drop).toFixed(1)));
+            const crit = sorted.map(() => m.crit);
+
+            const danger = sorted.filter((h) => (h.temp_c - m.rad_drop) <= m.crit).map((h) => h.time);
+            const wTag = document.getElementById("windowTag");
+            const kWinSub = document.getElementById("kWindowSub");
+            if (danger.length > 0) {
+                wTag.className = "window-tag mono";
+                wTag.textContent = `Frost Window: ${danger[0]} – ${danger[danger.length - 1]}`;
+                kWinSub.textContent = `Below ${m.crit}°C for ${danger.length} hrs overnight`;
+            } else {
+                wTag.className = "window-tag safe mono";
+                wTag.textContent = "No Sub-Threshold Window";
+                kWinSub.textContent = `Remains above ${m.crit}°C all night`;
+            }
+
+            const ctx = document.getElementById("thermalChart").getContext("2d");
+            if (chartObj) chartObj.destroy();
+
+            chartObj = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: "2m Air Temp (°C)",
+                            data: air,
+                            borderColor: "#0f3d2c",
+                            borderWidth: 2,
+                            tension: 0.35,
+                            pointRadius: 2.5,
+                        },
+                        {
+                            label: "Crop Surface (°C)",
+                            data: ground,
+                            borderColor: "#c93b2b",
+                            backgroundColor: "rgba(201, 59, 43, 0.09)",
+                            fill: true,
+                            borderWidth: 2.3,
+                            tension: 0.35,
+                            pointRadius: 2.5,
+                        },
+                        {
+                            label: `${crop} Limit (${m.crit}°C)`,
+                            data: crit,
+                            borderColor: "#b4690e",
+                            borderDash: [5, 5],
+                            borderWidth: 1.6,
+                            pointRadius: 0,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: "index", intersect: false },
+                    plugins: {
+                        legend: {
+                            position: "top",
+                            align: "end",
+                            labels: { color: "#48524c", boxWidth: 10, usePointStyle: true, font: { size: 11 } },
+                        },
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: "#76817a", font: { family: "IBM Plex Mono", size: 11 } } },
+                        y: {
+                            grid: { color: "#eceee7" },
+                            ticks: { color: "#76817a", font: { family: "IBM Plex Mono", size: 11 }, callback: (v) => v + "°C" },
+                        },
+                    },
+                },
+            });
+        }
+
+        window.addEventListener("load", runAnalysis);
+    </script>
+</body>
+
+</html>

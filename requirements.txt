@@ -1,0 +1,6 @@
+strands-agents
+google-genai
+fastapi
+uvicorn
+requests
+python-dotenv
